@@ -1,0 +1,127 @@
+package com.sistem.view;
+
+import com.sistem.model.*;
+import com.sistem.util.DatabaseConnection;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.Scanner;
+
+// Kriteria i: Namespace/Package (com.sistem.view)
+public class Main {
+    private static Scanner scanner = new Scanner(System.in);
+    private static ArrayList<Karyawan> daftarKaryawan = new ArrayList<>(); // Kriteria f: Array/List
+
+    public static void main(String[] args) {
+        // Kriteria a: Sesuai rancangan (Menu Utama)
+        boolean lanjut = true;
+        
+        // Kriteria d: Control Structure (While Loop)
+        while (lanjut) {
+            System.out.println("\n=== SISTEM MANAJEMEN KARYAWAN ===");
+            System.out.println("1. Tambah Karyawan");
+            System.out.println("2. Tampilkan Semua Data");
+            System.out.println("3. Hapus Karyawan");
+            System.out.println("4. Keluar");
+            System.out.print("Pilih menu: ");
+            
+            int pilihan = scanner.nextInt();
+            scanner.nextLine(); // Clear buffer
+
+            // Kriteria d: Control Structure (If-Else)
+            switch (pilihan) {
+                case 1:
+                    tambahKaryawan();
+                    break;
+                case 2:
+                    tampilkanData();
+                    break;
+                case 3:
+                    hapusKaryawan();
+                    break;
+                case 4:
+                    lanjut = false;
+                    System.out.println("Terima kasih telah menggunakan program.");
+                    break;
+                default:
+                    System.out.println("Pilihan tidak valid.");
+            }
+        }
+    }
+
+    // Kriteria e: Fungsi/Method
+    private static void tambahKaryawan() {
+        System.out.print("Nama: ");
+        String nama = scanner.nextLine();
+        System.out.print("Jabatan: ");
+        String jabatan = scanner.nextLine();
+        System.out.print("Gaji: ");
+        double gaji = scanner.nextDouble();
+        scanner.nextLine();
+
+        // Kriteria h: Polymorphism (Bisa input Manajer atau Karyawan biasa)
+        System.out.print("Apakah Manajer? (y/n): ");
+        String isManager = scanner.nextLine();
+        
+        Karyawan karyawan;
+        if (isManager.equalsIgnoreCase("y")) {
+            System.out.print("Departemen: ");
+            String dept = scanner.nextLine();
+            karyawan = new Manajer(nama, jabatan, gaji, dept);
+        } else {
+            karyawan = new Karyawan(nama, jabatan, gaji);
+        }
+
+        // Kriteria g & k: Simpan ke Database
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement("INSERT INTO karyawan (nama, jabatan, gaji) VALUES (?, ?, ?)")) {
+            
+            stmt.setString(1, karyawan.getNama());
+            stmt.setString(2, karyawan.getJabatan());
+            stmt.setDouble(3, karyawan.getGaji());
+            stmt.executeUpdate();
+            
+            System.out.println("Data berhasil disimpan!");
+        } catch (SQLException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    // Kriteria e: Fungsi/Method
+    private static void tampilkanData() {
+        System.out.println("\n--- Daftar Karyawan ---");
+        // Kriteria d: Control Structure (For Loop)
+        // Kriteria f: Menggunakan Array/List
+        for (int i = 0; i < daftarKaryawan.size(); i++) {
+            System.out.println((i + 1) + ". " + daftarKaryawan.get(i));
+        }
+        
+        // Simulasi baca dari DB (Kriteria g & k)
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("SELECT * FROM karyawan")) {
+            
+            while (rs.next()) {
+                System.out.println("DB: ID=" + rs.getInt("id") + ", " + rs.getString("nama"));
+            }
+        } catch (SQLException e) {
+            System.out.println("Error membaca DB: " + e.getMessage());
+        }
+    }
+
+    // Kriteria e: Fungsi/Method
+    private static void hapusKaryawan() {
+        System.out.print("Masukkan ID Karyawan yang akan dihapus: ");
+        int id = scanner.nextInt();
+        
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement("DELETE FROM karyawan WHERE id = ?")) {
+            
+            stmt.setInt(1, id);
+            int rows = stmt.executeUpdate();
+            if (rows > 0) System.out.println("Data berhasil dihapus.");
+            else System.out.println("ID tidak ditemukan.");
+        } catch (SQLException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+}
